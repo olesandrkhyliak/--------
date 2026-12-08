@@ -20,8 +20,8 @@
             padding: 0;
             box-sizing: border-box;
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            scroll-behavior: smooth;
         }
+        html { scroll-behavior: smooth; scroll-padding-top: 70px; -webkit-text-size-adjust: 100%; }
 
         body {
             color: var(--text-dark);
@@ -303,6 +303,18 @@
             margin-bottom: 0.4rem;
         }
 
+        nav a.active { color: var(--accent); }
+        .burger { display: none; background: none; border: 0; cursor: pointer; padding: 6px; }
+        .burger span { display: block; width: 26px; height: 3px; margin: 5px 0; background: var(--white); border-radius: 2px; -webkit-transition: .3s; transition: .3s; }
+        .burger.open span:nth-child(1) { -webkit-transform: translateY(8px) rotate(45deg); transform: translateY(8px) rotate(45deg); }
+        .burger.open span:nth-child(2) { opacity: 0; }
+        .burger.open span:nth-child(3) { -webkit-transform: translateY(-8px) rotate(-45deg); transform: translateY(-8px) rotate(-45deg); }
+        .contact-form input, .contact-form textarea { -webkit-appearance: none; appearance: none; font-family: inherit; }
+        .contact-form .invalid { border-color: #dc2626; }
+        .error { color: #dc2626; font-size: .85rem; min-height: 1em; margin-top: -.6rem; }
+        #toTop { position: fixed; right: 20px; bottom: 20px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--accent); color: var(--primary); font-size: 1.3rem; cursor: pointer; opacity: 0; visibility: hidden; -webkit-transition: .3s; transition: .3s; z-index: 999; }
+        #toTop.show { opacity: 1; visibility: visible; }
+
         /* Адаптивність */
         @media (max-width: 768px) {
             .about-grid,
@@ -314,9 +326,16 @@
                 font-size: 1.9rem;
             }
 
-            nav ul {
-                display: none;
-            }
+            .burger { display: block; }
+            nav ul { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--primary); padding: .5rem 1.5rem 1rem; }
+            nav ul.open { display: flex; }
+            nav li a { display: block; padding: .7rem 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 420px) {
+            .hero { padding: 3.5rem 1rem; }
+            .hero h1 { font-size: 1.5rem; }
+            section { padding: 3rem 1rem; }
         }
     </style>
 </head>
@@ -325,8 +344,9 @@
     <header>
         <div class="nav-container">
             <div class="logo"><span>ПНУ</span> ім. В. Стефаника</div>
+            <button class="burger" id="burger" aria-label="Меню" aria-expanded="false"><span></span><span></span><span></span></button>
             <nav>
-                <ul>
+                <ul id="menu">
                     <li><a href="#about">Про заклад</a></li>
                     <li><a href="#directions">Напрями діяльності</a></li>
                     <li><a href="#practice">База практики</a></li>
@@ -452,12 +472,15 @@
                     </div>
                 </div>
 
-                <form class="contact-form" id="feedbackForm">
-                    <input type="text" placeholder="Ваше ім'я" required>
-                    <input type="email" placeholder="Ваш Email" required>
-                    <textarea rows="4" placeholder="Текст звернення або запитання..." required></textarea>
+                <form class="contact-form" id="feedbackForm" novalidate>
+                    <input type="text" name="name" placeholder="Ваше ім'я">
+                    <div class="error"></div>
+                    <input type="email" name="email" placeholder="Ваш Email">
+                    <div class="error"></div>
+                    <textarea rows="4" name="message" placeholder="Текст звернення або запитання..."></textarea>
+                    <div class="error"></div>
                     <button type="submit" class="btn">Надіслати повідомлення</button>
-                    <div id="form-status">Повідомлення успішно надіслано!</div>
+                    <div id="form-status">Дякуємо! Відкрито поштовий клієнт для надсилання листа.</div>
                 </form>
             </div>
         </div>
@@ -467,18 +490,61 @@
         <p>© 2026 Сайт-візитка підприємства (бази виробничої практики) — ПНУ ім. Василя Стефаника</p>
         <p>Виконав студент ВПУ №21 м. Івано-Франківська</p>
     </footer>
+    <button id="toTop" aria-label="Нагору">↑</button>
 
     <script>
-        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const status = document.getElementById('form-status');
-            status.style.display = 'block';
-            this.reset();
-            setTimeout(() => {
-                status.style.display = 'none';
-            }, 4000);
+    (function () {
+        var burger = document.getElementById('burger'), menu = document.getElementById('menu');
+        burger.addEventListener('click', function () {
+            var open = menu.classList.toggle('open');
+            burger.classList.toggle('open', open);
+            burger.setAttribute('aria-expanded', open);
         });
+        menu.addEventListener('click', function (e) {
+            if (e.target.tagName === 'A') { menu.classList.remove('open'); burger.classList.remove('open'); }
+        });
+
+        // Підсвітка активного пункту меню + кнопка "нагору"
+        var links = menu.querySelectorAll('a'), toTop = document.getElementById('toTop');
+        function onScroll() {
+            var y = window.pageYOffset + 120, current = '';
+            for (var k = 0; k < links.length; k++) {
+                var sec = document.querySelector(links[k].getAttribute('href'));
+                if (sec && sec.offsetTop <= y) current = links[k].getAttribute('href');
+            }
+            for (k = 0; k < links.length; k++) links[k].classList.toggle('active', links[k].getAttribute('href') === current);
+            toTop.classList.toggle('show', window.pageYOffset > 400);
+        }
+        window.addEventListener('scroll', onScroll); onScroll();
+        toTop.addEventListener('click', function () { window.scrollTo(0, 0); });
+
+        // Валідація форми та відправка через поштовий клієнт
+        var form = document.getElementById('feedbackForm'), status = document.getElementById('form-status');
+        var rules = {
+            name: function (v) { return v.length >= 2 ? '' : "Введіть ім'я (мінімум 2 символи)"; },
+            email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Введіть коректний email'; },
+            message: function (v) { return v.length >= 10 ? '' : 'Повідомлення має містити мінімум 10 символів'; }
+        };
+        function check(field) {
+            var msg = rules[field.name](field.value.trim());
+            field.classList.toggle('invalid', !!msg);
+            field.nextElementSibling.textContent = msg;
+            return !msg;
+        }
+        form.addEventListener('input', function (e) { if (rules[e.target.name]) check(e.target); });
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var ok = true;
+            for (var n in rules) ok = check(form.elements[n]) && ok;
+            if (!ok) return;
+            var body = 'Ім\'я: ' + form.elements.name.value.trim() + '\nEmail: ' + form.elements.email.value.trim() + '\n\n' + form.elements.message.value.trim();
+            window.location.href = 'mailto:office@pnu.edu.ua?subject=' + encodeURIComponent('Звернення з сайту') + '&body=' + encodeURIComponent(body);
+            status.style.display = 'block';
+            form.reset();
+            setTimeout(function () { status.style.display = 'none'; }, 4000);
+        });
+    })();
     </script>
 
 </body>
-</html>git config user.name
+</html>
